@@ -1,0 +1,70 @@
+# Two services from one image. The authority holds the passkeys, the log and the signing key, and decides.
+# The server talks to the assistant, reads the folders and runs what was approved. It holds no key.
+#
+# Put your own folders in compose.override.yaml: see the README.
+
+name: yesgate
+
+x-common: &common
+  build:
+    context: .
+    args: { EXTRA_PACKAGES: "${EXTRA_PACKAGES:-}" }
+  image: yesgate:0.1.0
+  restart: unless-stopped
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 256
+  tmpfs: ["/tmp"]
+  logging:
+    driver: json-file
+    options: { max-size: 5m, max-file: "3" }
+
+services:
+  authority:
+    <<: *common
+    command: ["yesgate-authority", "serve", "--host", "0.0.0.0"]
+    environment:
+      # The authority only answers this user, the one that runs the server below.
+      YESGATE_SERVER_UID: "${YESGATE_UID:-1000}"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8765), 3)"]
+      interval: 30s
+      start_period: 30s
+      start_interval: 1s
+    networks: [approval]
+    # Reachable from this computer only. To use another port, change 8765 everywhere in this service, and config.toml.
+    ports: ["127.0.0.1:8765:8765"]
+    volumes:
+      - { type: bind, source: ./config.toml, target: /etc/yesgate/config.toml, read_only: true, bind: { create_host_path: false } }
+      - state:/var/lib/yesgate
+      - link:/run/yesgate
+
+  server:
+    <<: *common
+    command: ["yesgate", "http", "--host", "0.0.0.0"]
+    # The user that reads your folders and runs the approved commands.
+    user: "${YESGATE_UID:-1000}:${YESGATE_GID:-1000}"
+    environment:
+      YESGATE_TOKEN: "${YESGATE_TOKEN:-}"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8766), 3)"]
+      interval: 30s
+      start_period: 30s
+      start_interval: 1s
+    networks: [assistant]
+    ports: ["127.0.0.1:8766:8766"]
+    volumes:
+      - { type: bind, source: ./config.toml, target: /etc/yesgate/config.toml, read_only: true, bind: { create_host_path: false } }
+      - link:/run/yesgate:ro
+      - ./examples/workspace:/workspace:ro
+
+networks:
+  # Separate networks: the server cannot reach the approval page.
+  approval:
+  assistant:
+
+volumes:
+  state:
+  link:

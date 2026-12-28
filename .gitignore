@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+*.egg-info/
+# Local settings and state: never commit them.
+/config.toml
+/compose.override.yaml
+/state/
+.env
+.env.*
+*.key

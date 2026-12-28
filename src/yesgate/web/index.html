@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Approvals · Yesgate</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <p class="brand">Yesgate</p>
+      <button id="stop" class="danger" type="button" hidden>Stop everything</button>
+    </div>
+  </header>
+  <main>
+    <h1 id="title">Approvals</h1>
+    <p id="message" role="status" aria-live="polite"></p>
+    <noscript><p>This page needs JavaScript to use your passkey.</p></noscript>
+
+    <section id="stopped" class="notice" hidden>
+      <h2>Everything is stopped</h2>
+      <p>The assistant can neither read nor run anything. Requests that were waiting are cancelled.</p>
+      <button id="resume" type="button">Lift the stop with a passkey</button>
+    </section>
+
+    <section id="setup" hidden>
+      <h2>Register your first passkey</h2>
+      <p>The setup code is in the authority's output: <code>docker compose logs authority</code></p>
+      <form id="setup-form">
+        <label for="setup-code">Setup code</label>
+        <input id="setup-code" required autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40">
+        <label for="setup-label">Name of this passkey</label>
+        <input id="setup-label" required maxlength="40" placeholder="Laptop" autocomplete="off">
+        <button type="submit">Create the passkey</button>
+      </form>
+    </section>
+
+    <section id="waiting" aria-labelledby="waiting-title" hidden>
+      <h2 id="waiting-title">Waiting for you</h2>
+      <p id="nothing" class="quiet">No request is waiting.</p>
+      <div id="requests"></div>
+    </section>
+
+    <section id="recent" aria-labelledby="recent-title" hidden>
+      <h2 id="recent-title">Recent requests</h2>
+      <ul id="history" class="rows"></ul>
+      <p class="quiet">This list is emptied when the service restarts. The audit log keeps everything.</p>
+    </section>
+
+    <section id="keys" aria-labelledby="keys-title" hidden>
+      <h2 id="keys-title">Passkeys</h2>
+      <ul id="passkeys" class="rows"></ul>
+      <form id="add-form">
+        <label for="add-label">Name of another passkey</label>
+        <div class="inline">
+          <input id="add-label" required maxlength="40" placeholder="Security key" autocomplete="off">
+          <button type="submit" class="plain">Add</button>
+        </div>
+        <p class="quiet">You will use a passkey you already have, then create the new one.</p>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

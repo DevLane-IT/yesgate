@@ -1,0 +1,30 @@
+# Copy this file to config.toml, then restart: docker compose up -d --wait --force-recreate
+#
+# Everything that is not written here is refused.
+# Paths are paths inside the server container: see the volumes of the "server" service in compose.yaml.
+
+# A folder the assistant may read, without asking.
+[[folders]]
+name = "workspace"
+path = "/workspace"
+
+# A command the assistant may ask for. It runs only after you approve it with a passkey, once per approval.
+# `command` is a list of exact words, without a shell: the assistant cannot add or change anything.
+[[actions]]
+name = "disk-usage"
+description = "Show the size of the workspace"
+command = ["/usr/bin/du", "-sh", "/workspace"]
+cwd = "/workspace"
+timeout_s = 30
+
+# Your approval covers these words, not the content of the files they use. Keep the scripts you name here in a folder
+# that the assistant cannot change by another way.
+#
+# Another example. `env` gives the command some of the server's environment variables, by name.
+# [[actions]]
+# name = "deploy-site"
+# description = "Publish the web site to production"
+# command = ["/opt/scripts/deploy.sh", "production"]
+# cwd = "/workspace"
+# timeout_s = 600
+# env = ["DEPLOY_TOKEN"]

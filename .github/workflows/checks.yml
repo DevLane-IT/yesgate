@@ -1,0 +1,38 @@
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - run: python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
+      - run: .venv/bin/ruff check .
+      - run: .venv/bin/pytest
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - run: cp config.example.toml config.toml
+      - run: docker compose build
+      - run: echo "YESGATE_TOKEN=$(docker compose run --rm --no-deps server yesgate new-token)" > .env
+      - run: docker compose up -d --wait
+      - name: Both services answer, and the log is good
+        run: |
+          curl -fsS http://localhost:8765/api/state
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8766/mcp)" = 401
+          docker compose exec -T authority yesgate-authority verify-log
