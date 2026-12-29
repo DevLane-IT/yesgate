@@ -37,3 +37,27 @@ def test_each_local_link_leads_somewhere(page):
         target = (page.parent / path).resolve() if path else page
         assert target.exists(), f"{page.name}: {path}"
         assert not anchor or anchor in anchors(target), f"{page.name}: #{anchor}"
+
+
+def commands(page: str) -> tuple[list[str], list[str]]:
+    """What a reader would type: the blocks of code in order, and the short pieces of code inside the sentences."""
+    text = (ROOT / page).read_text("utf-8")
+    blocks = re.findall(r"^ *```\w*\n(.*?)^ *```", text, re.M | re.S)
+    return blocks, sorted(re.findall(r"`([^`\n]+)`", re.sub(r"^ *```.*?^ *```", "", text, flags=re.M | re.S)))
+
+
+def pictures(page: str) -> list[str]:
+    return [Path(source).name for source in re.findall(r'<img src="([^"]+)"', (ROOT / page).read_text("utf-8"))]
+
+
+def test_the_french_front_page_follows_the_english_one():
+    """A command changed in one language only would send some readers the wrong way."""
+    assert commands("README.fr.md") == commands("README.md")
+    assert pictures("README.fr.md") == pictures("README.md")
+    assert "](README.fr.md)" in (ROOT / "README.md").read_text("utf-8")
+    assert "](README.md)" in (ROOT / "README.fr.md").read_text("utf-8")
+
+
+def test_each_french_diagram_has_its_english_twin():
+    french = sorted(path.name for path in (ROOT / "docs/images/fr").iterdir())
+    assert french and all((ROOT / "docs/images" / name).is_file() for name in french)

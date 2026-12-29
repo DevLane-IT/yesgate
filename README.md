@@ -1,5 +1,7 @@
 # Yesgate
 
+**English** · [Français](README.fr.md)
+
 **Let an AI assistant work on your project, and keep the last word.**
 
 Yesgate runs on your own computer, between your assistant and your project. The assistant reads the folders that you

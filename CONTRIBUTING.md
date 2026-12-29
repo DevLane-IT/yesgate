@@ -28,6 +28,9 @@ The tests also read the documentation: each configuration that it shows must be 
 somewhere. The diagrams in `docs/images` are SVG files, edited by hand. Look at them in a light and in a dark theme after
 a change.
 
+The front page exists in French too, in `README.fr.md`, with its diagrams in `docs/images/fr`. A test compares the two
+pages: when a command or a picture changes in one, change it in the other. The guides are in English only.
+
 By contributing, you agree that your contribution is licensed under the [Apache License 2.0](LICENSE).
 
 There is no promised response time. Security reports come first.
