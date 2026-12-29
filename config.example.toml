@@ -2,6 +2,7 @@
 #
 # Everything that is not written here is refused.
 # Paths are paths inside the server container: see the volumes of the "server" service in compose.yaml.
+# Complete examples: docs/use-cases.md
 
 # A folder the assistant may read, without asking.
 [[folders]]
