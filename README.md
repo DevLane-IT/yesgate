@@ -6,6 +6,9 @@ Yesgate runs on your own computer, between your assistant and your project. The 
 listed, and asks for the commands that you listed. No command runs before you say yes with your passkey, and every
 decision goes into a signed log.
 
+It works with the assistant that you already use, within the plan that you already have. Yesgate never calls an AI
+model itself: it needs no API key, and it adds no cost per token.
+
 <img src="docs/images/approval.png" width="640" alt="The approval page. The request deploy-site shows its exact command, the folder where it runs, its time limit, when it was asked, and the reason given by the assistant. Two buttons: Approve with a passkey, and Refuse.">
 
 > **Early version (0.1).** It runs on one computer, for one person. Nobody outside the project has reviewed its
@@ -47,6 +50,9 @@ Your assistant may already ask before it runs something. Keep that on, and see
   stop needs a passkey.
 - **You are not tied to anyone.** It is open source, with no account and no telemetry, and it works with more than one
   assistant.
+- **You keep the plan that you have.** Yesgate never calls an AI model: it needs no API key, and it adds no bill per
+  token. Your assistant does the work within its own plan, for example Claude Code signed in with a Claude
+  subscription. See [what it costs](docs/requirements.md#what-it-costs).
 
 Some examples. [What you can do with it](docs/use-cases.md) gives the complete files for each one.
 
@@ -76,8 +82,8 @@ expires after one hour. The page keeps the recent ones in view:
 | An assistant that runs on your computer | For example Claude Code, Claude Desktop or VS Code |
 | A project that you can restore | In Git, with a backup |
 
-Yesgate is free. [What you need](docs/requirements.md) has the exact versions, the cost of Docker, and what has been
-tested so far.
+Yesgate is free, and it needs no API key. [What you need](docs/requirements.md) has the exact versions, what each part
+costs, and what has been tested so far.
 
 ## Install
 
@@ -88,7 +94,8 @@ cp config.example.toml config.toml
 docker compose build
 ```
 
-Create the token that your assistant will use:
+Create the token that your assistant will use. It is a password between the assistant and Yesgate, made on your
+computer. It is not an API key, and it costs nothing:
 
 ```sh
 echo "YESGATE_TOKEN=$(docker compose run --rm --no-deps server yesgate new-token)" > .env

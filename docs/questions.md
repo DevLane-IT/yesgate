@@ -5,6 +5,7 @@
 - [Can the assistant trick me?](#can-the-assistant-trick-me)
 - [What leaves my computer?](#what-leaves-my-computer)
 - [Which assistants work with it?](#which-assistants-work-with-it)
+- [Do I need an API key, or pay per token?](#do-i-need-an-api-key-or-pay-per-token)
 - [Can I approve from my phone?](#can-i-approve-from-my-phone)
 - [What happens if I am away?](#what-happens-if-i-am-away)
 - [Can my team use it?](#can-my-team-use-it)
@@ -60,6 +61,13 @@ Yesgate sends nothing to anyone: it has no account and no telemetry. Two things 
 Those that run on your computer and can use a local MCP server, by address or by command. Claude Code, Claude Desktop
 and VS Code can. Assistants that only run on the web, such as claude.ai in a browser, cannot reach your computer.
 
+## Do I need an API key, or pay per token?
+
+No. Yesgate never calls an AI model: it has no API key, and it adds no cost per token. Your assistant does the work with
+the plan that you already have. Claude Code, for example, can be signed in with a Claude subscription.
+[What it costs](requirements.md#what-it-costs) gives the details, and explains two words that can mislead: *API key* and
+*token*.
+
 ## Can I approve from my phone?
 
 You can use the passkey of your phone: the browser shows a code to scan, and Bluetooth must be on. The page itself stays
@@ -75,8 +83,9 @@ Not in this version. It is made for one person on one computer. Everyone who can
 
 ## What if Yesgate itself fails?
 
-Then the answer is no. If the authority does not answer, nothing is read and nothing runs. If the log cannot be written,
-nothing is approved and nothing runs.
+Then the answer is no. If the authority does not answer, nothing is read and nothing new starts. A command that is
+already running goes on until it ends or reaches its time limit. If the log cannot be written, nothing is approved and
+nothing starts: see [what to do then](secure-your-project.md#if-the-audit-log-cannot-be-written).
 
 ## Is it secure?
 
