@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300" role="img" aria-labelledby="title desc">
+  <title id="title">Ce qu’est MCP</title>
+  <desc id="desc">Un assistant IA se branche sur plusieurs serveurs MCP par un même standard. Yesgate est l’un d’eux : il donne accès à vos dossiers et à vos commandes.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 16px; fill: #10242b }
+    .title { font-size: 19px; font-weight: 650 }
+    .name { font-weight: 650 }
+    .small { font-size: 15px }
+    .quiet { fill: #52656c }
+    .code { font-family: ui-monospace, "SF Mono", Consolas, "Liberation Mono", monospace; font-size: 14px }
+    .page { fill: #f5f7f7; stroke: #d3dcdf }
+    .card { fill: #ffffff; stroke: #c5d0d4 }
+    .soft { fill: #eaf0f1; stroke: none }
+    .good { fill: #dfeef1; stroke: #0b6172 }
+    .bad { fill: #f8e7e5; stroke: #a8261c }
+    .solid { fill: #0b6172; stroke: none }
+    .area { fill: none; stroke: #8a9ca3; stroke-dasharray: 6 5 }
+    .on-solid { fill: #ffffff }
+    .good-text { fill: #0b6172 }
+    .bad-text { fill: #a8261c }
+    .line { fill: none; stroke: #6b7f86; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+    .good-line { fill: none; stroke: #0b6172; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+    .bad-line { fill: none; stroke: #a8261c; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+    .white-line { fill: none; stroke: #ffffff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #e8eff1 }
+      .quiet { fill: #a0b1b7 }
+      .page { fill: #0c1518; stroke: #2c3d43 }
+      .card { fill: #142024; stroke: #3a4d54 }
+      .soft { fill: #0c1518 }
+      .good { fill: #12323a; stroke: #5fd4e6 }
+      .bad { fill: #3a1f1c; stroke: #ff9a8f }
+      .solid { fill: #5fd4e6 }
+      .area { stroke: #5d7078 }
+      .on-solid { fill: #08262d }
+      .good-text { fill: #5fd4e6 }
+      .bad-text { fill: #ff9a8f }
+      .line { stroke: #8fa3aa }
+      .good-line { stroke: #5fd4e6 }
+      .bad-line { stroke: #ff9a8f }
+      .white-line { stroke: #08262d }
+    }
+  </style>
+  <rect class="page" x=".5" y=".5" width="639" height="299" rx="14"/>
+  <!-- the assistant -->
+  <rect class="card" x="24" y="100" width="168" height="100" rx="10"/>
+  <path class="good-line" transform="translate(96 114)" d="M4 5h16v11H10l-5 4v-4H4z M8 9h8 M8 12.5h5"/>
+  <text x="108" y="162" class="name" text-anchor="middle">Assistant IA</text>
+  <text x="108" y="184" class="small quiet" text-anchor="middle">répond et prépare</text>
+  <!-- the common plug -->
+  <path class="line" d="M192 150H238"/>
+  <rect class="solid" x="238" y="120" width="104" height="60" rx="30"/>
+  <path class="white-line" transform="translate(252 138)" d="M9 3v5 M15 3v5 M6 8h12v3a6 6 0 0 1-12 0z M12 17v4"/>
+  <text x="303" y="156" class="title on-solid" text-anchor="middle">MCP</text>
+  <path class="line" d="M342 150H366V58H392M366 150H392M366 150V242H392"/>
+  <!-- the servers -->
+  <rect class="card" x="392" y="24" width="224" height="68" rx="10"/>
+  <path class="line" transform="translate(408 46)" d="M4 6h16v14H4z M4 10h16 M8 3.5V7 M16 3.5V7"/>
+  <text x="446" y="54" class="name">Un agenda</text>
+  <text x="446" y="75" class="small quiet">« libre vendredi ? »</text>
+  <rect class="card" x="392" y="116" width="224" height="68" rx="10"/>
+  <path class="line" transform="translate(408 138)" d="M5 6c0-4 14-4 14 0s-14 4-14 0z M5 6v12c0 4 14 4 14 0V6 M5 12c0 4 14 4 14 0"/>
+  <text x="446" y="146" class="name">Une base clients</text>
+  <text x="446" y="167" class="small quiet">« ventes du mois »</text>
+  <rect class="good" x="392" y="208" width="224" height="68" rx="10"/>
+  <g transform="translate(407 228) scale(0.875)"><rect width="32" height="32" rx="7" fill="#10242b"/><path d="M9 16.5l5 5 9.5-11" fill="none" stroke="#5fd4e6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="446" y="238" class="name">Yesgate</text>
+  <text x="446" y="259" class="small">votre propre projet</text>
+</svg>
