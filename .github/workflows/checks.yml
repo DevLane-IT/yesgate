@@ -36,3 +36,5 @@ jobs:
           curl -fsS http://localhost:8765/api/state
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8766/mcp)" = 401
           docker compose exec -T authority yesgate-authority verify-log
+      - name: The commands run as a user with a name, which ssh needs
+        run: docker compose exec -T server python -c "import os, pwd; pwd.getpwuid(os.getuid())"

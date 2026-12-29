@@ -8,6 +8,10 @@ RUN if [ -n "$EXTRA_PACKAGES" ]; then \
       apt-get update && apt-get install -y --no-install-recommends $EXTRA_PACKAGES && rm -rf /var/lib/apt/lists/*; \
     fi
 
+# ssh, and git over ssh, refuse to start for a user without a name.
+ARG YESGATE_UID=1000
+RUN echo "yesgate:x:${YESGATE_UID}:${YESGATE_UID}:Yesgate server:/tmp:/bin/sh" >> /etc/passwd
+
 COPY requirements.lock /tmp/requirements.lock
 RUN pip install --require-hashes --only-binary :all: -r /tmp/requirements.lock && rm /tmp/requirements.lock
 
