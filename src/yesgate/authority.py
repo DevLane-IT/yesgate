@@ -46,6 +46,7 @@ class Request:
     digest: str
     created: int
     deadline: float
+    wall_deadline: float
     state: str = WAITING
     approved_by: str = ""
     claim: str = ""
@@ -94,9 +95,12 @@ class Authority:
 
     def _sweep(self) -> None:
         """Close what is out of time. The safe state is set first, then logged."""
-        now = self._clock()
+        now, wall = self._clock(), self._wall()
         for request in self._requests.values():
-            if request.state in OPEN and request.deadline <= now:
+            # The first clock stands still while the computer sleeps, so the clock of the day is read too. That one can
+            # be set by hand: it may end a wait early, but it never touches an action that runs.
+            late = request.deadline <= now or (request.state != RUNNING and request.wall_deadline <= wall)
+            if request.state in OPEN and late:
                 before, request.state = request.state, LOST if request.state == RUNNING else EXPIRED
                 request.claim = ""
                 self._log(f"request-{request.state}", {"request": request.id, "was": before})
@@ -131,7 +135,8 @@ class Authority:
             self._log("request-received", {
                 "request": ident, "action": definition, "reason": reason, "digest": digest})
             self._requests[ident] = Request(
-                ident, definition, reason, digest, int(self._wall()), self._clock() + WAITING_S)
+                ident, definition, reason, digest, int(self._wall()), self._clock() + WAITING_S,
+                self._wall() + WAITING_S)
             return {"request": ident, "state": WAITING, "page": self._config.origin}
 
     def status(self, ident: object) -> dict:
@@ -198,9 +203,10 @@ class Authority:
             raise Refusal("already-set-up")
         if not self._setup_code or self._setup_tries <= 0 or self._setup_until <= self._clock():
             raise Refusal("setup-code-expired")
-        self._setup_tries -= 1
         given = code.strip().lower().encode() if isinstance(code, str) else b""
         if not hmac.compare_digest(given, self._setup_code.encode()):
+            # Only a wrong code uses up a try: cancelling the passkey window must not close the setup.
+            self._setup_tries -= 1
             self._log("setup-code-refused", {"tries_left": self._setup_tries})
             raise Refusal("setup-code-wrong")
 
@@ -277,7 +283,7 @@ class Authority:
                     raise Refusal(f"request-{request.state}")
                 self._log("request-approved", {"request": request.id, "digest": subject["digest"], **by})
                 request.state, request.approved_by = APPROVED, passkey.label
-                request.deadline = self._clock() + APPROVED_S
+                request.deadline, request.wall_deadline = self._clock() + APPROVED_S, self._wall() + APPROVED_S
             elif ceremony.purpose == "resume":
                 self._log("resumed", by)
                 self._storage.set_stopped(False)

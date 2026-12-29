@@ -29,14 +29,15 @@ def main() -> int:
     if os.geteuid() == 0:
         print("yesgate: refusing to run as root", file=sys.stderr)
         return 2
+    # Taken out, so that naming it in an action's `env` has no effect.
+    token = os.environ.pop("YESGATE_TOKEN", "")
     try:
         config = load(args.config)
         link = Link(args.socket)
         if args.command == "stdio":
             build(config, link).run("stdio")
             return 0
-        # Taken out, so that naming it in an action's `env` has no effect.
-        app = http_app(config, link, os.environ.pop("YESGATE_TOKEN", ""))
+        app = http_app(config, link, token)
     except (ConfigError, ValueError) as error:
         print(f"yesgate: {error}", file=sys.stderr)
         return 2

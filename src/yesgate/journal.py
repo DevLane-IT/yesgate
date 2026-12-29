@@ -8,6 +8,7 @@ What it cannot detect on its own: the end of the file being cut off. `verify` re
 hash, so that they can be kept somewhere else and compared. Someone who holds the private key can also rewrite the log.
 """
 
+import contextlib
 import datetime
 import fcntl
 import hashlib
@@ -79,9 +80,17 @@ class Journal:
             raw = canonical({**body, "hash": digest, "sig": self._sign(bytes.fromhex(digest)).hex()}) + b"\n"
             if len(raw) > MAX_LINE:
                 raise JournalError("line too long")
-            if os.write(fd, raw) != len(raw):
-                raise JournalError("incomplete write")
-            os.fsync(fd)
+            size = os.fstat(fd).st_size
+            try:
+                if os.write(fd, raw) != len(raw):
+                    raise JournalError("incomplete write")
+                os.fsync(fd)
+            except (JournalError, OSError):
+                # Take back what was written. Half a line left here would make every later line refused, even once
+                # the disk has room again.
+                with contextlib.suppress(OSError):
+                    os.ftruncate(fd, size)
+                raise
             return number
         finally:
             os.close(fd)

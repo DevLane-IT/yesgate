@@ -1,4 +1,6 @@
 import os
+import subprocess
+import sys
 
 import pytest
 
@@ -68,6 +70,9 @@ def test_search_ignores_links_blocked_and_binary_files(folders):
     "DB_PASSWORD = hunter2hunter2",
     "Authorization: Bearer abcdefghijkl",
     "postgres://user:s3cretpass@db/name",
+    "HTTPS://admin:hunter22@example.com/",
+    "jwt eyJhbGciOiJIUzI1NiJ9." + "eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcdefgh12345678",
+    "client_secret_for_the_payment_provider = 'abcdefgh1234'",
 ])
 def test_secret_lines_are_hidden(line):
     assert redact(f"before\n{line}\nafter") == f"before\n{HIDDEN_LINE}\nafter"
@@ -75,7 +80,8 @@ def test_secret_lines_are_hidden(line):
 
 @pytest.mark.parametrize("line", [
     "token = get_token(request)", "def check_password(value):", "see https://example.com/a:b",
-    "password = os.environ['X']", "The secret of good soup"])
+    "password = os.environ['X']", "The secret of good soup", "see https://example.com:8080/a@b",
+    "git@github.com:owner/project.git", "eyJ is how a JSON object begins in base64"])
 def test_ordinary_lines_stay(line):
     assert redact(line) == line
 
@@ -88,6 +94,26 @@ def test_a_private_key_is_hidden_as_a_whole(tmp_path):
     assert folders.read_file("r", "f", 3, 2)["text"] == f"{HIDDEN_LINE}\n{HIDDEN_LINE}"
 
 
+def test_a_very_long_line_does_not_hold_the_server_up():
+    """Half the largest file on one line. A pattern that starts again at each character would need hours."""
+    code = (
+        "from yesgate.folders import MAX_FILE\n"
+        "from yesgate.redact import redact_lines\n"
+        "for piece in ('token', 'ab12', '-eyJ', 'eyJ.', '://', 'a:', 'password ', 'authorization ', '-----BEGIN '):\n"
+        "    redact_lines([piece * (MAX_FILE // 2 // len(piece))])\n")
+    subprocess.run([sys.executable, "-c", code], check=True, timeout=60)
+
+
+def test_the_end_of_a_key_is_hidden_when_its_beginning_is_missing():
+    end = "abc\ndef\n-----END " + "PRIVATE KEY-----\nafter"
+    assert redact(end, cut=True).split("\n") == [*[HIDDEN_LINE] * 3, "after"]
+    assert redact(end).split("\n")[:2] == ["abc", "def"]
+    whole = "-----BEGIN " + "PRIVATE KEY-----\n" + end
+    assert redact("before\n" + whole, cut=True).split("\n") == ["before", *[HIDDEN_LINE] * 4, "after"]
+
+
 def test_blocked_names():
-    assert all(map(blocked, [".env", ".ENV.local", "id_rsa", "server.key", ".git", ".ssh", "secrets.yaml"]))
-    assert not any(map(blocked, [".env.example", "keyboard.py", "README.md", "environment.md"]))
+    assert all(map(blocked, [".env", ".ENV.local", "id_rsa", "server.key", ".git", ".ssh", "secrets.yaml", ".envrc",
+                             "prod.tfvars", ".my.cnf", ".vault-token", "kubeconfig"]))
+    assert not any(map(blocked, [".env.example", "keyboard.py", "README.md", "environment.md",
+                                 "prod.tfvars.example"]))

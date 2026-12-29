@@ -142,6 +142,20 @@ def test_requests_and_approvals_expire(world):
     refused("request-expired", world.authority.claim, second)
 
 
+def test_a_computer_that_slept_does_not_keep_an_approval(world):
+    """While the computer sleeps, only the clock of the day goes on."""
+    first, second, running = world.ask(), world.ask(), world.ask()
+    world.approve(first)
+    world.approve(running)
+    claim = world.authority.claim(running)["claim"]
+    world.wall.now += APPROVED_S
+    refused("request-expired", world.authority.claim, first)
+    assert world.state(second) == "waiting"
+    world.wall.now += WAITING_S
+    assert world.state(second) == "expired"
+    finish(world, running, claim)
+
+
 def test_a_started_action_without_result_is_marked_lost(world):
     ident = world.ask()
     world.approve(ident)
@@ -245,6 +259,16 @@ def test_setup_code_has_few_tries_and_a_time_limit(make_world):
     code = authority.new_setup_code()
     world.clock.now += 1800
     refused("setup-code-expired", authority.begin, "setup", {"code": code, "label": "x"})
+
+
+def test_the_right_setup_code_can_be_entered_again(make_world):
+    """Closing the passkey window and trying again must not use up the code."""
+    world = make_world(setup=False)
+    code = world.authority.new_setup_code()
+    for _ in range(8):
+        begun = world.authority.begin("setup", {"code": code.upper() + " ", "label": "Laptop"})
+    world.authority.complete(begun["ceremony"], world.key.create(begun["options"]))
+    assert [p["label"] for p in world.authority.overview()["passkeys"]] == ["Laptop"]
 
 
 def test_setup_is_closed_after_the_first_passkey(make_world):

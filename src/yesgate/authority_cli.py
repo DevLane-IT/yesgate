@@ -3,18 +3,19 @@
 import argparse
 import os
 import sqlite3
+import string
 import sys
 import threading
 
 import uvicorn
 
-from . import VERSION
+from . import VERSION, Refusal
 from .authority import Authority
 from .authority_web import create_app
 from .config import ConfigError, load
-from .journal import Journal, verify
+from .journal import Journal, JournalError, verify
 from .link import LinkServer
-from .signing import KeyFileError, Signer, check_with, load_or_create
+from .signing import KeyFileError, Signer, check_with, load_key, load_or_create
 from .storage import Storage
 
 
@@ -45,8 +46,18 @@ def _serve(args: argparse.Namespace) -> int:
 
 
 def _verify_log(args: argparse.Namespace) -> int:
-    public = args.public_key or load_or_create(os.path.join(args.state, "signing.key")).public_hex()
-    verdict = verify(args.log or os.path.join(args.state, "audit.log"), lambda s, m: check_with(public, s, m))
+    given = args.public_key
+    if given is not None and (len(given) != 64 or any(letter not in string.hexdigits for letter in given)):
+        # Said here: checked against a key that cannot exist, every line would be reported as a wrong signature.
+        print("yesgate-authority: --public-key must be 64 hexadecimal characters", file=sys.stderr)
+        return 2
+    try:
+        public = given or load_key(os.path.join(args.state, "signing.key")).public_hex()
+        verdict = verify(args.log or os.path.join(args.state, "audit.log"), lambda s, m: check_with(public, s, m))
+    except FileNotFoundError:
+        print("yesgate-authority: nothing to check: the log, or the key in the state folder, is not there. Name them "
+              "with --state, or with --log and --public-key.", file=sys.stderr)
+        return 2
     if not verdict.ok:
         print(f"PROBLEM at line {verdict.bad_line}: {verdict.reason}. {verdict.lines} lines before it are good.")
         return 1
@@ -85,6 +96,10 @@ def main() -> int:
         return args.run(args)
     except (ConfigError, KeyFileError) as error:
         print(f"yesgate-authority: {error}", file=sys.stderr)
+    except (Refusal, JournalError):
+        print("yesgate-authority: the audit log cannot be written: its disk is full or read-only, or its last line is "
+              "damaged. Nothing can be approved until then. See 'If the audit log cannot be written' in "
+              "docs/secure-your-project.md.", file=sys.stderr)
     except (OSError, sqlite3.Error) as error:
         print(f"yesgate-authority: the state folder or the socket is not usable ({type(error).__name__})",
               file=sys.stderr)

@@ -88,13 +88,15 @@ class World:
         self.storage = Storage(str(folder / "authority.db"))
         self.journal = Journal(self.log, self.signer.sign)
         self.clock = Clock()
+        self.wall = Clock()
+        self.wall.now = 1_800_000_000.0
         self.key = SoftKey()
         self.start()
         if setup:
             self.setup(self.key)
 
     def start(self) -> None:
-        self.authority = Authority(self.config, self.storage, self.journal, monotonic=self.clock)
+        self.authority = Authority(self.config, self.storage, self.journal, monotonic=self.clock, wall=self.wall)
 
     def setup(self, key: SoftKey, label: str = "Laptop") -> None:
         begun = self.authority.begin("setup", {"code": self.authority.new_setup_code(), "label": label})
