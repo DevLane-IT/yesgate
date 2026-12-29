@@ -8,7 +8,7 @@ name: yesgate
 x-common: &common
   build:
     context: .
-    args: { EXTRA_PACKAGES: "${EXTRA_PACKAGES:-}" }
+    args: { EXTRA_PACKAGES: "${EXTRA_PACKAGES:-}", YESGATE_UID: "${YESGATE_UID:-1000}" }
   image: yesgate:0.1.0
   restart: unless-stopped
   init: true
