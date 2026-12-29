@@ -2,7 +2,9 @@
 
 ## Reporting a problem
 
-Please do not open a public issue. Write to **contact@devlane.fr** with:
+Please do not open a public issue. Use the
+[private report form on GitHub](https://github.com/DevLane-IT/yesgate/security/advisories/new), or write to
+**contact@devlane.fr**, with:
 
 - the version;
 - what an attacker could do, and what they need to begin with;

@@ -24,6 +24,10 @@ ruff check .
 pytest
 ```
 
+The tests also read the documentation: each configuration that it shows must be accepted, and each local link must lead
+somewhere. The diagrams in `docs/images` are SVG files, edited by hand. Look at them in a light and in a dark theme after
+a change.
+
 By contributing, you agree that your contribution is licensed under the [Apache License 2.0](LICENSE).
 
 There is no promised response time. Security reports come first.

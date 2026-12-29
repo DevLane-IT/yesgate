@@ -5,6 +5,8 @@ misled by what it reads. This page says what it protects, and what it does not.
 
 ## The two services
 
+<img src="images/two-services.svg" width="640" alt="On your computer, two containers. Your browser talks to the authority on port 8765. The authority shows requests, checks passkeys, decides and records, and holds the passkeys, the signing key, the audit log and the stop state. The assistant talks to the server on port 8766 with a token. The server reads your folders, asks, and runs what was approved. Between them, one Unix socket: ask, claim, report, never approve. They have separate users and networks.">
+
 | Service | Holds | Does |
 |---|---|---|
 | `authority` | passkeys (public part), signing key, audit log, stop state | shows requests, checks passkeys, decides |
@@ -13,6 +15,23 @@ misled by what it reads. This page says what it protects, and what it does not.
 They run as different users in different containers, on different networks. They share one Unix socket. The authority
 asks the kernel who is calling, and only answers the server's user. The socket can ask, claim and report. It cannot
 approve, lift a stop, or touch passkeys.
+
+```mermaid
+sequenceDiagram
+    participant A as Assistant
+    participant S as Server
+    participant Y as Authority
+    participant H as You
+    A->>S: request_action("deploy-site")
+    S->>Y: may I run "deploy-site"?
+    Y->>H: shows the exact command
+    H->>Y: approves with a passkey
+    A->>S: run_action
+    S->>Y: claims the approval, once
+    Y->>S: the command to run
+    S->>A: the output
+    S->>Y: the result, for the log
+```
 
 ## What is protected
 
@@ -41,7 +60,12 @@ line is found by `verify-log`.
 
 **An assistant with another way in.** If it has a terminal on the same computer, as coding agents usually do, it can do
 without Yesgate. It may even change `config.toml`, use Docker, or read the setup code. Yesgate only controls what
-goes through it. Give the assistant no other access to what you want to protect.
+goes through it. Give the assistant no other access to what you want to protect:
+[close the other doors](secure-your-project.md#3-close-the-other-doors) explains how.
+
+**An assistant that controls your browser.** It can open the page, refuse, press stop, and even press *Approve*. Your
+passkey is then asked, and the assistant cannot answer for you. If this question appears and you did not press the
+button yourself, cancel it.
 
 **What an approved command does.** You approve exact words, not the content of a script or program they start. If the
 assistant can change that script by another way, your approval covers the changed script. An approved command also runs
