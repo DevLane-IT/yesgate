@@ -19,12 +19,26 @@ is free. You need no account, no server, no domain name, and no port open on the
 
 ## What it costs
 
-- **Yesgate**: nothing. It is open source, under the Apache License 2.0.
+- **Yesgate**: nothing. It is open source, under the Apache License 2.0. It never calls an AI model, so it needs no API
+  key and it adds no cost per token.
 - **Docker Engine**: nothing.
 - **Docker Desktop**: nothing for personal use, education, non-commercial open source projects, and businesses with
   fewer than 250 employees and less than $10 million in annual revenue. Others need a paid plan: see
   [Docker's conditions](https://docs.docker.com/subscription-billing/desktop-license/).
-- **Your assistant**: what you already pay for it.
+- **Your assistant**: what you already pay for it. A subscription is enough. For example,
+  [Claude Code works with a Claude Pro, Max or Ultra plan](https://support.claude.com/en/articles/11145838-use-claude-code-with-your-pro-max-or-ultra-plan),
+  and counts your use within the limits of that plan, not per token. What the assistant reads and asks through Yesgate
+  counts like the rest of its work.
+
+Two words can mislead here:
+
+- **API key.** An assistant can also be paid per token, with a key from the developer platform of its maker. Claude Code
+  does so when the variable `ANTHROPIC_API_KEY` is set in your terminal and you accept that key:
+  [it then uses the key in place of your subscription](https://code.claude.com/docs/en/authentication#authentication-precedence),
+  at the prices of the API. In Claude Code, `/status` shows which of the two is in use. Yesgate works in both cases, and
+  never asks for such a key.
+- **Token.** `YESGATE_TOKEN` is a password that Yesgate makes on your computer, so that only your assistant can talk to
+  it. It is not an API key, and it has nothing to do with the *tokens* that an AI model counts.
 
 ## What you should know
 
