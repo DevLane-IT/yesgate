@@ -53,13 +53,17 @@ def check_with(public_hex: str, signature: bytes, message: bytes) -> bool:
     return True
 
 
+def load_key(path: str) -> Signer:
+    raw = read_private(path, SIZE)
+    if len(raw) != SIZE:
+        raise KeyFileError("the key file has a wrong size")
+    return Signer(Ed25519PrivateKey.from_private_bytes(raw))
+
+
 def load_or_create(path: str) -> Signer:
     try:
-        raw = read_private(path, SIZE)
+        return load_key(path)
     except FileNotFoundError:
         key = Ed25519PrivateKey.generate()
         write_private(path, key.private_bytes_raw())
         return Signer(key)
-    if len(raw) != SIZE:
-        raise KeyFileError("the key file has a wrong size")
-    return Signer(Ed25519PrivateKey.from_private_bytes(raw))

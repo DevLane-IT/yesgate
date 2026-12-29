@@ -3,19 +3,29 @@
 const MESSAGES = {
   "already-set-up": "A passkey is already registered.",
   "authority-unavailable": "The approval service does not answer.",
+  "browser-too-old": "This browser cannot use a passkey on this page. Update it, or use another browser.",
   "ceremony-expired": "That took too long. Start again.",
   "label-refused": "Give the passkey a name of 1 to 40 characters.",
   "last-passkey": "This is the only passkey. Add another one before removing it.",
   "log-unavailable": "The audit log cannot be written, so nothing can be approved. Check the disk of the state volume.",
   "no-passkey": "No passkey is registered yet.",
+  "not-stopped": "Nothing is stopped.",
   "page-out-of-date": "The page was out of date. Read the request again.",
   "passkey-already-known": "This passkey was already used here. Create another one.",
   "passkey-refused": "This passkey was not accepted.",
+  "request-approved": "This request is already approved.",
   "request-cancelled": "This request was cancelled by a stop.",
   "request-expired": "This request has expired.",
+  "request-finished": "This request has already run.",
+  "request-lost": "This request has started, and its result was never received.",
+  "request-refused": "This request was already refused.",
+  "request-running": "This request is already running.",
   "setup-code-expired": "This setup code no longer works. Restart the authority to get a new one.",
   "setup-code-wrong": "This is not the setup code.",
   "stopped": "Everything is stopped.",
+  "storage-unavailable": "The state cannot be read or saved. Check the disk of the state volume.",
+  "unknown-passkey": "This passkey is no longer registered.",
+  "unknown-request": "This request no longer exists. The approval service may have restarted.",
 };
 const STATES = {
   approved: "Approved, about to run", running: "Running", refused: "Refused", expired: "Expired",
@@ -26,6 +36,7 @@ const OUTCOMES = { timeout: "Stopped: time limit reached", stopped: "Stopped by 
 const $ = (id) => document.getElementById(id);
 let busy = false;
 let shown = "";
+let failing = false;
 
 function el(tag, text, className) {
   const node = document.createElement(tag);
@@ -42,6 +53,7 @@ function button(text, className, action) {
 }
 
 function say(text, bad = false) {
+  failing = false;
   $("message").textContent = text;
   $("message").classList.toggle("bad", bad);
 }
@@ -61,6 +73,10 @@ async function api(path, body) {
 }
 
 async function ceremony(kind, data = {}) {
+  // Asked first, so that nothing is prepared for a browser that cannot answer.
+  if (!window.PublicKeyCredential || !PublicKeyCredential.parseCreationOptionsFromJSON) {
+    throw new Error("browser-too-old");
+  }
   const { ceremony: id, options } = await api("/api/begin", { ...data, kind });
   const creating = kind === "setup" || kind === "register";
   const credential = creating
@@ -163,7 +179,10 @@ async function refresh() {
   try {
     const state = await api("/api/state");
     const text = JSON.stringify(state);
-    if (busy || text === shown) return;
+    if (busy) return;
+    // The service answers again: the sentence that said it did not is over.
+    if (failing) say("");
+    if (text === shown) return;
     // The last message is about a situation that has changed since.
     if (shown) say("");
     draw(state);
@@ -171,6 +190,7 @@ async function refresh() {
   } catch (error) {
     shown = "";
     say(MESSAGES[error.message] || `Refused (${error.message}).`, true);
+    failing = true;
   }
 }
 

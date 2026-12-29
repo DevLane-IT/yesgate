@@ -43,7 +43,8 @@ shows it, and later hands that same definition to the server. The passkey ceremo
 your screen: if the page is out of date, it is refused.
 
 **An approval is reused.** Each approval is for one request, can be claimed once, and expires after 5 minutes. A request
-expires after an hour. Restarting the authority forgets all of them.
+expires after an hour. The clock of the day is read too, so that the time a computer spends asleep also counts.
+Restarting the authority forgets all of them.
 
 **A web site attacks the page in your browser.** The page checks the `Host` and `Origin` of every operation, cannot be
 framed, and only accepts passkeys used on its own address, port included.

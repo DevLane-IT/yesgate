@@ -1,4 +1,5 @@
 import hashlib
+import sys
 import time
 
 from yesgate.redact import HIDDEN_LINE
@@ -44,3 +45,31 @@ def test_long_output_keeps_the_end_and_hides_secrets():
                  never)
     assert result.truncated and len(result.output) <= KEPT_BYTES + 100
     assert result.output_bytes > 200000 and result.output.endswith(HIDDEN_LINE + "\n")
+
+
+def printing(text):
+    return run(action(sys.executable, "-c", f"import sys; sys.stdout.write({text!r})"), never)
+
+
+def test_what_is_kept_of_a_long_output_starts_at_a_whole_line():
+    """The cut falls ten characters after the start of the first line: the rest of that line is the secret."""
+    line = "f" * 99 + "\n"
+    result = printing("api_key=" + "S" * 40 + "\n" + line * 654 + line[3:])
+    assert result.truncated and result.output_bytes == KEPT_BYTES + 10
+    assert "SSS" not in result.output and result.output == line * 654 + line[3:]
+
+
+def test_one_long_line_alone_is_still_shown():
+    """Nothing comes after the cut line, so it is all there is to show. The patterns are still tried on it."""
+    code = f"import sys; sys.stdout.write('x' * {KEPT_BYTES * 2} + '\\n')"
+    alone = run(action(sys.executable, "-c", code), never)
+    assert alone.truncated and alone.output == "x" * (KEPT_BYTES - 1) + "\n"
+    code = f"import sys; sys.stdout.write('x' * {KEPT_BYTES * 2} + ' api_key=abcdef123456\\n')"
+    assert run(action(sys.executable, "-c", code), never).output == HIDDEN_LINE + "\n"
+
+
+def test_the_end_of_a_key_is_hidden_in_a_long_output():
+    key = "-----BEGIN " + "PRIVATE KEY-----\n" + ("QUJD" * 16 + "\n") * 10 + "-----END PRIVATE KEY-----\n"
+    result = printing(key + ("f" * 99 + "\n") * 660)
+    assert result.truncated and "QUJD" not in result.output and "PRIVATE KEY" not in result.output
+    assert result.output.endswith("f" * 99 + "\n")

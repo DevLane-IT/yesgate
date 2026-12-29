@@ -4,6 +4,7 @@ The file is read once, at start-up. Anything unknown, missing or malformed stops
 never turn into a wider permission.
 """
 
+import json
 import os
 import re
 import tomllib
@@ -13,6 +14,7 @@ NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}\Z")
 ENV_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,63}\Z")
 MAX_FILE = 256 * 1024
 MAX_TIMEOUT_S = 3600
+MAX_ACTION = 16384
 DEFAULT_TIMEOUT_S = 60
 
 
@@ -146,6 +148,9 @@ def parse(text: str) -> Config:
             timeout_s=timeout,
             env=tuple(env),
         )
+        # The whole action is written in the audit log at each request, on one line of a limited length.
+        if len(json.dumps(actions[name].as_dict())) > MAX_ACTION:
+            raise ConfigError(f"{where}: the action is too long ({MAX_ACTION} bytes at most, as written in the log)")
     return Config(ports["authority"], ports["server"], folders, actions)
 
 
@@ -155,7 +160,7 @@ def load(path: str) -> Config:
             raw = file.read(MAX_FILE + 1)
         if len(raw) > MAX_FILE:
             raise ConfigError("the file is too large")
-        return parse(raw.decode("utf-8"))
+        return parse(raw.decode("utf-8-sig"))  # Some Windows editors put a mark at the start of the file.
     except OSError:
         raise ConfigError("the file cannot be read") from None
     except UnicodeDecodeError:

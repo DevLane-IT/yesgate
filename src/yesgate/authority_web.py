@@ -1,6 +1,7 @@
 """The approval page. Everything it shows comes from the authority's own state."""
 
 import json
+import sqlite3
 from importlib.resources import files
 
 from starlette.applications import Starlette
@@ -51,6 +52,8 @@ def create_app(authority: Authority, origin: str) -> Starlette:
             return JSONResponse(await run_in_threadpool(authority.overview), headers=HEADERS)
         except Refusal as refusal:
             return _refused(refusal.reason)
+        except sqlite3.Error:
+            return _refused("storage-unavailable", 500)
 
     def operation(function):
         async def endpoint(request: Request) -> Response:
@@ -73,6 +76,8 @@ def create_app(authority: Authority, origin: str) -> Starlette:
                 return JSONResponse(await run_in_threadpool(function, data), headers=HEADERS)
             except Refusal as refusal:
                 return _refused(refusal.reason)
+            except sqlite3.Error:
+                return _refused("storage-unavailable", 500)
         return endpoint
 
     operations = {

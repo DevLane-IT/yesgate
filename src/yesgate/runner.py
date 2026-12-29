@@ -41,9 +41,13 @@ def run(action: dict, stopped: Callable[[], bool]) -> Result:
     digest, tail, total = hashlib.sha256(), bytearray(), 0
 
     def result(outcome: str, code: int | None) -> Result:
-        text = redact(bytes(tail).decode("utf-8", errors="replace"))
-        return Result(outcome, code, int((time.monotonic() - begin) * 1000), text, digest.hexdigest(), total,
-                      total > len(tail))
+        kept, cut = bytes(tail), total > len(tail)
+        start = kept.find(b"\n") + 1
+        if cut and 0 < start < len(kept):
+            # What is kept begins in the middle of a line, perhaps in the middle of a secret: start at the next line.
+            kept = kept[start:]
+        text = redact(kept.decode("utf-8", errors="replace"), cut)
+        return Result(outcome, code, int((time.monotonic() - begin) * 1000), text, digest.hexdigest(), total, cut)
 
     try:
         process = subprocess.Popen(

@@ -78,6 +78,29 @@ def test_writing_stops_after_a_damaged_last_line(log):
         log[1].write("tested")
 
 
+def test_a_write_that_fails_leaves_no_half_line(log, monkeypatch):
+    """As when the disk is full: the next line must be accepted once there is room again."""
+    real = os.write
+
+    def half(fd, data):
+        monkeypatch.setattr(os, "write", real)
+        return real(fd, data[: len(data) // 2])
+
+    monkeypatch.setattr(os, "write", half)
+    with pytest.raises(JournalError):
+        log[1].write("tested")
+    assert log[1].write("tested") == 5 and check(log).ok
+
+    def failing(fd):
+        raise OSError
+
+    monkeypatch.setattr(os, "fsync", failing)
+    with pytest.raises(OSError):
+        log[1].write("tested")
+    monkeypatch.undo()
+    assert log[1].write("tested") == 6 and check(log).ok
+
+
 def test_a_link_in_place_of_the_log_is_refused(tmp_path):
     os.symlink("/dev/null", tmp_path / "log")
     with pytest.raises(OSError):

@@ -180,8 +180,30 @@ PowerShell has no `<`: there, run this command in `cmd`.
 | You lost a passkey | Remove it on the page, with your other one. If you lost them all, see [the README](../README.md#if-you-lose-every-passkey). |
 | `verify-log` prints `PROBLEM` | Do not delete anything. Compare with your last copy. Someone, or a broken disk, has changed the file. |
 | Everything is refused, with `authority-unavailable` | See `docker compose ps` and `docker compose logs authority`. |
+| The authority says that the audit log cannot be written | See [below](#if-the-audit-log-cannot-be-written). |
 
 <img src="images/stopped.png" width="640" alt="The page after a stop: Everything is stopped. The assistant can neither read nor run anything. Requests that were waiting are cancelled. One button: Lift the stop with a passkey.">
+
+### If the audit log cannot be written
+
+Without its log, Yesgate approves nothing. The usual cause is a full disk: free some space, then run
+`docker compose up -d --wait`.
+
+If it still says so, the last line of the log is damaged. Keep that file as it is, under another name, and Yesgate
+begins a new log:
+
+```sh
+docker compose stop authority
+docker compose run --rm --no-deps authority mv /var/lib/yesgate/audit.log /var/lib/yesgate/audit-damaged.log
+docker compose up -d --wait
+```
+
+Your passkeys are kept, and the new log begins again at line 1: write down the day and the reason. The old file stays
+in the same volume. This command still tells how many of its lines are good:
+
+```sh
+docker compose exec authority yesgate-authority verify-log --log /var/lib/yesgate/audit-damaged.log
+```
 
 ## Learn more
 

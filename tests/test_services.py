@@ -3,18 +3,27 @@
 import asyncio
 import json
 import os
+import re
 import socket
+import sqlite3
+import subprocess
+import sys
 import threading
+import time
+from pathlib import Path
 
 import pytest
 from conftest import ORIGIN
 from mcp import Client
 from starlette.testclient import TestClient
 
-from yesgate import Refusal
+from yesgate import Refusal, server_cli
+from yesgate.authority import OPEN
 from yesgate.authority_web import create_app
 from yesgate.link import Link, LinkServer
-from yesgate.server import Actions, build, http_app
+from yesgate.server import HELP, MEANING, Actions, build, http_app
+
+SOURCE = Path(server_cli.__file__).parent
 
 TOKEN = "t" * 32
 
@@ -97,6 +106,104 @@ def test_the_assistant_is_told_that_a_stop_cancelled_its_request(linked):
     assert answer["state"] == "cancelled" and "stop button" in answer["meaning"]
 
 
+class Between:
+    """A link that lets something happen just after the status is read."""
+
+    def __init__(self, link, then):
+        self._link, self._then = link, then
+
+    def call(self, name, **args):
+        answer = self._link.call(name, **args)
+        if name == "status":
+            self._then()
+        return answer
+
+
+def test_two_calls_at_once_for_one_request_get_the_same_result(linked):
+    world, link, _ = linked
+    actions = Actions(Between(link, lambda: time.sleep(0.3)))
+    ident = link.call("request", action="hello", reason="")["request"]
+    world.approve(ident)
+    answers = []
+    calls = [threading.Thread(target=lambda: answers.append(actions.follow(ident))) for _ in range(2)]
+    for thread in calls:
+        thread.start()
+    for thread in calls:
+        thread.join(20)
+    assert [answer["output"] for answer in answers] == ["hello world\n"] * 2
+    assert [e["event"] for e in world.events()].count("action-started") == 1
+
+
+def test_a_refusal_just_before_the_start_is_reported_as_a_refusal(linked):
+    world, link, _ = linked
+    ident = link.call("request", action="hello", reason="")["request"]
+    world.approve(ident)
+    answer = Actions(Between(link, lambda: world.state(ident) == "approved" and world.authority.refuse(ident))
+                     ).follow(ident)
+    assert answer["state"] == "refused" and "action-started" not in [e["event"] for e in world.events()]
+
+
+def test_a_command_keeps_its_rules_when_the_assistant_leaves(tmp_path):
+    """The child plays a server whose assistant has gone: it must end only after the command, and report it."""
+    code = (
+        "import sys\n"
+        "from yesgate.server import Actions\n"
+        "class Link:\n"
+        "    def call(self, name, **args):\n"
+        "        if name == 'status':\n"
+        "            return {'state': 'approved'}\n"
+        "        if name == 'claim':\n"
+        "            return {'claim': 'c', 'action': {\n"
+        "                'command': ['/bin/sleep', '1'], 'cwd': '/', 'timeout_s': 10, 'env': []}}\n"
+        "        if name == 'finish':\n"
+        "            open(sys.argv[1], 'w').write(args['outcome'])\n"
+        "        return {}\n"
+        "print(Actions(Link()).follow('r', 0)['state'])\n")
+    done = subprocess.run([sys.executable, "-c", code, str(tmp_path / "report")], capture_output=True, text=True,
+                          timeout=30, check=True)
+    assert done.stdout == "running\n" and (tmp_path / "report").read_text() == "exited"
+
+
+def test_the_token_is_never_given_to_a_command(monkeypatch, tmp_path):
+    seen = []
+
+    class Server:
+        def run(self, transport):
+            seen.append((transport, os.environ.get("YESGATE_TOKEN")))
+
+    (tmp_path / "config.toml").write_text("")
+    monkeypatch.setenv("YESGATE_TOKEN", TOKEN)
+    monkeypatch.setattr(os, "geteuid", lambda: 1000)
+    monkeypatch.setattr(server_cli, "build", lambda config, link: Server())
+    monkeypatch.setattr(sys, "argv", ["yesgate", "stdio", "--config", str(tmp_path / "config.toml")])
+    assert server_cli.main() == 0 and seen == [("stdio", None)]
+
+
+def reasons(*files):
+    """The refusals that these files can give, read from their text."""
+    found = set()
+    for name in files:
+        text = (SOURCE / name).read_text()
+        found |= set(re.findall(r'(?:Refusal\(|_refused\(|_clean\(.*, )"([a-z-]+)"', text))
+        if 'f"request-{' in text:
+            found |= {f"request-{state}" for state in (*OPEN, *MEANING)}
+    return found
+
+
+def test_every_refusal_has_its_sentence():
+    """A bare word such as "range-refused" does not tell the assistant, or the owner, what to do."""
+    asking = {"stopped", "unknown-action", "reason-refused", "no-passkey", "too-many-waiting", "log-unavailable",
+              "unknown-request", "authority-unavailable"}
+    assert reasons("folders.py") | asking <= set(HELP)
+    page = (SOURCE / "web" / "app.js").read_text()
+    sentences = set(re.findall(r'^  "([a-z-]+)": "', page, re.MULTILINE))
+    # What only another program could cause, and what the page never asks for.
+    never = {"host-refused", "origin-refused", "malformed-request", "request-too-large", "unknown-operation",
+             "request-waiting", "unknown-action", "reason-refused", "too-many-waiting", "claim-refused",
+             "result-refused"}
+    assert reasons("authority.py", "passkeys.py", "authority_web.py") - never <= sentences
+
+
 def call(server, tool, **arguments):
     async def go():
         async with Client(server) as client:
@@ -172,6 +279,17 @@ def test_the_page_approves_with_a_passkey(world):
     assert client.post("/api/begin", content=b" " * 70000, headers={"Content-Type": "application/json"}
                        ).status_code == 413
     assert client.post("/api/begin", json={"kind": ["x"]}).json() == {"error": "unknown-operation"}
+
+
+def test_the_page_says_when_the_state_cannot_be_read(world, monkeypatch):
+    client = TestClient(create_app(world.authority, ORIGIN), base_url=ORIGIN, headers={"Origin": ORIGIN})
+
+    def broken():
+        raise sqlite3.OperationalError
+
+    monkeypatch.setattr(world.storage, "passkeys", broken)
+    for answer in (client.get("/api/state"), client.post("/api/begin", json={"kind": "add-passkey", "label": "x"})):
+        assert (answer.status_code, answer.json()) == (500, {"error": "storage-unavailable"})
 
 
 def test_a_tool_error_names_the_refusal(linked):

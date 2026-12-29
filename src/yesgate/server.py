@@ -44,8 +44,16 @@ HELP = {
     "unknown-action": "This action is not declared. Call list_actions.",
     "unknown-folder": "This folder is not declared. Call list_folders.",
     "unknown-request": "This request is not known. It may be old, or the approval service has restarted.",
+    "reason-refused": "The reason must be one line of printable text, 300 characters at most.",
     "path-blocked": "This name usually holds secrets, so it cannot be read.",
     "path-refused": "Use a path relative to the folder, with '/' and without '..'.",
+    "folder-unavailable": "This folder is declared, but the server cannot open it. Tell the owner.",
+    "not-found": "Nothing with this name can be read here. Links are never followed.",
+    "not-a-file": "This is not a file. Use list_dir for a folder.",
+    "file-too-large": "This file is larger than 2 MB, so it cannot be read.",
+    "not-text": "This is not a text file.",
+    "range-refused": "first_line and max_lines must be whole numbers, 1 or more.",
+    "search-text-refused": "The text to find must have 2 to 200 characters.",
 }
 
 MEANING = {
@@ -101,13 +109,20 @@ class Actions:
                         "output_truncated": result.truncated}
             state = "running" if known else self._link.call("status", ident=ident)["state"]
             if state == "approved":
-                claimed = self._link.call("claim", ident=ident)
+                try:
+                    claimed = self._link.call("claim", ident=ident)
+                except Refusal as refusal:
+                    if not refusal.reason.startswith("request-"):
+                        raise
+                    continue  # Decided, or claimed by another call, in the meantime: the next status says which.
                 with self._lock:
                     self._results[ident] = None
                     finished = [key for key, value in self._results.items() if value is not None]
                     for key in finished[: max(0, len(self._results) - KEPT_RESULTS)]:
                         del self._results[key]
-                threading.Thread(target=self._execute, args=(ident, claimed), daemon=True).start()
+                # Not a daemon: when the assistant goes away, the server only ends after the command, which keeps its
+                # time limit and the stop button until then, and its result is logged.
+                threading.Thread(target=self._execute, args=(ident, claimed)).start()
                 continue
             if state not in ("waiting", "running") or time.monotonic() >= end:
                 return {"state": state, "meaning": MEANING.get(state, "")}
@@ -154,7 +169,8 @@ def build(config: Config, link: Link) -> MCPServer:
 
     @server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=False))
     def request_action(action: str, reason: str = "") -> dict[str, Any]:
-        """Ask the owner to approve an action. Nothing runs yet. `reason` (300 characters at most) is shown to them."""
+        """Ask the owner to approve an action. Nothing runs yet. `reason` (one line, 300 characters at most) is
+        shown to them."""
         try:
             return link.call("request", action=action, reason=reason)
         except Refusal as refusal:
